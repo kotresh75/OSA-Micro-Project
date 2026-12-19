@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banker's Algorithm Visualizer &amp; Guide</title>
+  <style>
+    :root {
+      --bg: #f1f5fb;
+      --card: #ffffff;
+      --soft: #f8fafc;
+      --border: #dbe4f2;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --ok: #16a34a;
+      --ok-soft: #dcfce7;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --err: #dc2626;
+      --err-soft: #fee2e2;
+      --indigo: #4f46e5;
+      --indigo-soft: #e0e7ff;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      width: 100%;
+      background: linear-gradient(90deg, #1d4ed8 0%, #4f46e5 55%, #0d9488 100%);
+      color: #fff;
+      padding: 13px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 3px 14px rgba(15, 23, 42, 0.14);
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    header p { margin: 1px 0 0; font-size: 12.5px; opacity: 0.92; }
+    .hdr-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .pill.unsafe { background: #fee2e2; color: #991b1b; }
+
+    /* Nav Tabs Bar */
+    nav.tabs {
+      width: 100%;
+      background: #fff;
+      border-bottom: 1.5px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 12px 16px;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      border-radius: 0;
+    }
+    .tab-btn:hover { color: var(--primary); }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    button {
+      font-family: inherit;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.93; transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+
+    .btn-white { background: #fff; color: #1e3a8a; }
+    .btn-ghost { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-warn { background: #f59e0b; color: #fff; }
+    .btn-err { background: #ef4444; color: #fff; }
+    .btn-soft { background: #e2e8f0; color: #0f172a; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Content container (full width) */
+    .page { display: none; width: 100%; padding: 18px 24px 36px; }
+    .page.active { display: block; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(340px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .grid-main { grid-template-columns: 1fr; }
+      .page { padding: 14px; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .card + .card { margin-top: 16px; }
+    .card-hdr {
+      display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .card-hdr h2 { margin: 0; font-size: 16px; font-weight: 800; }
+
+    /* Banner */
+    .banner {
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--ok-soft);
+      color: #166534;
+      border: 1.5px solid #86efac;
+    }
+    .banner.WAIT { background: var(--warn-soft); color: #92400e; border-color: #fcd34d; }
+    .banner.UNSAFE, .banner.ERROR { background: var(--err-soft); color: #991b1b; border-color: #fca5a5; }
+
+    /* Resource strip */
+    .res-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .res-chip {
+      padding: 8px 14px; border-radius: 12px;
+      font-weight: 800; font-size: 13.5px;
+      display: flex; align-items: center; gap: 8px;
+      border: 1.5px solid transparent;
+    }
+    .res-chip.c0 { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .res-chip.c1 { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+    .res-chip.c2 { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+    .res-chip.c3 { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+    .res-chip.c4 { background: #fdf2f8; color: #be185d; border-color: #fbcfe8; }
+    .res-chip.c5 { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+    .res-chip small { font-weight: 600; opacity: 0.8; font-size: 11.5px; }
+
+    /* Matrix table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-family: ui-monospace, monospace; font-size: 13.5px; }
+    th, td { padding: 10px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+    th { font-family: system-ui, sans-serif; font-size: 12px; color: var(--muted); font-weight: 800; background: var(--soft); }
+    th small { display: block; font-size: 10px; font-weight: 600; opacity: 0.85; }
+    .sep { border-left: 2px solid var(--border); }
+    tr.finished { opacity: 0.45; }
+    tr.trace-pass { background: var(--ok-soft) !important; }
+    tr.trace-skip { background: var(--warn-soft) !important; }
+
+    /* Safe sequence & Trace */
+    .seq-bar {
+      margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+      background: #f0fdf4; border: 1.5px solid #bbf7d0;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .seq-bar.unsafe { background: #fef2f2; border-color: #fecaca; }
+    .seq-chip {
+      display: inline-block; background: var(--ok); color: #fff;
+      padding: 4px 11px; border-radius: 999px;
+      font-weight: 800; font-size: 12.5px; font-family: ui-monospace, monospace;
+    }
+    .seq-chip.active { background: var(--primary); transform: scale(1.08); }
+
+    .trace-box {
+      margin-top: 10px; padding: 12px 14px; border-radius: 11px;
+      background: #eff6ff; border: 1.5px solid #93c5fd;
+      color: #1e3a8a; font-size: 13.5px; font-weight: 600;
+    }
+
+    /* Request form & 3-step breakdown */
+    .req-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    input, select {
+      border: 1.5px solid var(--border); border-radius: 9px;
+      padding: 7px 9px; font-size: 13.5px; font-weight: 700;
+      font-family: ui-monospace, monospace; background: #fff;
+    }
+    input[type="number"] { width: 64px; text-align: center; }
+
+    .checklist { margin-top: 12px; display: flex; flex-direction: column; gap: 7px; }
+    .chk-row {
+      padding: 9px 11px; border-radius: 10px; font-size: 12.5px;
+      border: 1.5px solid var(--border); background: var(--soft);
+    }
+    .chk-row.ok { background: var(--ok-soft); border-color: #86efac; color: #166534; }
+    .chk-row.wait { background: var(--warn-soft); border-color: #fcd34d; color: #92400e; }
+    .chk-row.fail { background: var(--err-soft); border-color: #fca5a5; color: #991b1b; }
+    .chk-row strong { display: flex; justify-content: space-between; margin-bottom: 2px; }
+
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+    .log-list { max-height: 220px; overflow-y: auto; }
+    .log-item {
+      padding: 8px 10px; border-radius: 9px;
+      background: var(--soft); border: 1px solid var(--border);
+      margin-bottom: 7px; font-size: 12.5px;
+    }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; margin-right: 5px; }
+    .tag.GRANTED, .tag.SAFE { background: var(--ok-soft); color: #166534; }
+    .tag.WAIT { background: var(--warn-soft); color: #92400e; }
+    .tag.UNSAFE, .tag.ERROR { background: var(--err-soft); color: #991b1b; }
+
+    /* Guide & Presets Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .info-card {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    .info-card h3 { margin: 0 0 8px; font-size: 16px; font-weight: 800; }
+    .info-card p, .info-card li { font-size: 13.5px; color: #334155; }
+    .formula-box {
+      display: inline-block;
+      background: var(--indigo-soft);
+      color: #3730a3;
+      font-family: ui-monospace, monospace;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin: 4px 0;
+    }
+    .domain-card {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .domain-card h3 { margin: 0; font-size: 17px; }
+    .domain-meta { font-size: 12.5px; color: var(--muted); font-family: ui-monospace, monospace; }
+
+    /* Modal */
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px; z-index: 50;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 16px; padding: 20px;
+      width: 100%; max-width: 780px; max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 48px rgba(15, 23, 42, 0.25);
+    }
+    .modal input[type="number"] { width: 54px; padding: 5px; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Banker's Algorithm Visualizer &amp; Guide</h1>
+      <p>Interactive Deadlock Avoidance &bull; Safety &amp; Resource-Request Algorithm (Runs Standalone in Browser)</p>
+    </div>
+    <div class="hdr-right">
+      <span id="statusPill" class="pill">SAFE STATE</span>
+      <button class="btn-white" onclick="openSetup()">Custom Matrix</button>
+      <button class="btn-ghost" onclick="apiPost('/api/reset')">&#8635; Reset</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="showTab('viz', this)">&#128202; Visualizer</button>
+    <button class="tab-btn" onclick="showTab('guide', this)">&#128218; How It Works (Easy Guide)</button>
+    <button class="tab-btn" onclick="showTab('presets', this)">&#127758; Real-World Presets</button>
+  </nav>
+
+  <!-- TAB 1: VISUALIZER -->
+  <div id="tab-viz" class="page active">
+    <div id="banner" class="banner SAFE">
+      <span id="bannerMsg">Loading state from C server...</span>
+      <span id="bannerSub" style="font-family:ui-monospace,monospace;font-size:12.5px;"></span>
+    </div>
+
+    <div class="grid-main">
+      <!-- Left: System State Matrix -->
+      <section>
+        <div class="card">
+          <div class="card-hdr">
+            <h2 id="scenarioTitle">Classic Textbook Example (5 Processes &times; 3 Resources)</h2>
+            <span class="formula-box" style="font-size:12px;">Need = Max &minus; Allocation</span>
+          </div>
+
+          <div id="resStrip" class="res-strip"></div>
+          <div class="table-wrap"><table id="matrixTable"></table></div>
+          <div id="seqBar" class="seq-bar"></div>
+          <div id="traceBox" class="trace-box" style="display:none;"></div>
+        </div>
+      </section>
+
+      <!-- Right: Request Tester + 3-Step Explanation + Log -->
+      <aside>
+        <div class="card">
+          <div class="card-hdr">
+            <h2>Test a Resource Request</h2>
+          </div>
+
+          <div class="req-row">
+            <div class="field">
+              <label>Process</label>
+              <select id="reqPid" onchange="updateHint()"></select>
+            </div>
+            <div id="reqInputs" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+          </div>
+          <button class="btn-primary" style="width:100%;" onclick="submitRequest()">Evaluate Request</button>
+          <div id="reqHint" style="margin-top:8px;font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;"></div>
+
+          <div id="checklist" class="checklist" style="display:none;"></div>
+
+          <div id="presetWrap" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <div style="font-size:12px;font-weight:800;color:var(--muted);">One-Click 5&times;3 Test Cases</div>
+            <div class="preset-grid">
+              <button class="btn-ok btn-sm" onclick="sendReq(1,[1,0,2])">P1 (1,0,2) Grant</button>
+              <button class="btn-warn btn-sm" onclick="sendReq(4,[3,3,0])">P4 (3,3,0) Wait</button>
+              <button class="btn-err btn-sm" onclick="sendReq(0,[0,2,0])">P0 (0,2,0) Unsafe</button>
+              <button class="btn-err btn-sm" onclick="sendReq(1,[5,0,0])">P1 (5,0,0) Error</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><h2>Decision Log</h2></div>
+          <div id="logList" class="log-list"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- TAB 2: HOW IT WORKS -->
+  <div id="tab-guide" class="page">
+    <div class="card" style="margin-bottom:16px;background:linear-gradient(135deg,#eff6ff,#f0fdfa);border-color:#93c5fd;">
+      <h2 style="margin:0 0 6px;font-size:20px;">The Big Idea in One Sentence</h2>
+      <p style="margin:0;font-size:15px;color:#1e293b;">
+        Before giving resources to a process, <strong>Banker's Algorithm</strong> pretends to give them away and checks:
+        <em>"Can every process still finish one by one?"</em> — If <strong>YES</strong>, it approves. If <strong>NO</strong>, it says <strong>WAIT</strong> to prevent <strong>deadlock</strong>.
+      </p>
+    </div>
+
+    <div class="cards-grid" style="margin-bottom:16px;">
+      <div class="info-card">
+        <h3>&#128290; The 4 Terms</h3>
+        <ul style="padding-left:18px;margin:6px 0 0;">
+          <li><strong>Allocation</strong> — What a process <em>already holds</em> right now.</li>
+          <li><strong>Max</strong> — The <em>most</em> it could ever ask for to finish.</li>
+          <li><strong>Need</strong> — How much <em>more</em> it still needs: <span class="formula-box">Need = Max &minus; Allocation</span></li>
+          <li><strong>Available</strong> — What is <em>free</em> in the system right now.</li>
+        </ul>
+      </div>
+
+      <div class="info-card">
+        <h3>&#128737; Safety Algorithm</h3>
+        <ol style="padding-left:18px;margin:6px 0 0;">
+          <li>Start with <code>Work = Available</code>.</li>
+          <li>Find an unfinished process whose <strong>Need &le; Work</strong>.</li>
+          <li>Assume it finishes and returns its held resources:<br><span class="formula-box">Work = Work + Allocation[i]</span></li>
+          <li>Repeat until everyone finishes (<strong>SAFE</strong>) or no one can run (<strong>UNSAFE</strong>).</li>
+        </ol>
+      </div>
+
+      <div class="info-card">
+        <h3>&#9889; The 4 Resource-Request Cases</h3>
+        <ul style="padding-left:18px;margin:6px 0 0;">
+          <li><strong>Error:</strong> <code>Request &gt; Need</code> — Exceeded Max claim.</li>
+          <li><strong>Wait:</strong> <code>Request &gt; Available</code> — Not enough free now.</li>
+          <li><strong>Granted (Safe):</strong> Tentative allocation leaves a safe sequence.</li>
+          <li><strong>Denied (Unsafe):</strong> Tentative allocation has deadlock risk &rarr; <strong>rolled back</strong>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>&#127758; Where Is Banker's Algorithm Used in the Real World?</h3>
+      <div class="cards-grid" style="margin-top:10px;">
+        <div><strong>1. Banking &amp; Credit:</strong> The origin of the name — ensuring a bank never lends out cash in a way that stops it from meeting remaining credit promises.</div>
+        <div><strong>2. Cloud &amp; OS Schedulers:</strong> Assigning CPU cores, RAM, and GPUs to jobs/VMs without stalling the cluster.</div>
+        <div><strong>3. Databases:</strong> Managing locks across concurrent transactions to avoid circular waits.</div>
+        <div><strong>4. Hospitals &amp; Logistics:</strong> Allocating limited equipment (beds, ventilators, trucks) safely across active cases.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: REAL-WORLD PRESETS -->
+  <div id="tab-presets" class="page">
+    <div style="margin-bottom:14px;">
+      <h2 style="margin:0;font-size:20px;">Load a Practical Preset</h2>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px;">Click any preset to switch the live matrices and test requests with it in the Visualizer.</p>
+    </div>
+
+    <div class="cards-grid">
+      <div class="domain-card">
+        <div>
+          <h3>&#128216; Classic Textbook (5&times;3)</h3>
+          <p style="font-size:13.5px;color:#475569;">The standard Silberschatz OS example used in exams and viva. Resources: <strong>A, B, C</strong>.</p>
+          <div class="domain-meta">Available: (3, 3, 2) &bull; Total: (10, 5, 7) &bull; Expected: SAFE</div>
+        </div>
+        <button class="btn-primary" onclick="loadPreset('classic')">Load Classic Example</button>
+      </div>
+
+      <div class="domain-card">
+        <div>
+          <h3>&#9729;&#65039; Cloud Server Cluster (4&times;3)</h3>
+          <p style="font-size:13.5px;color:#475569;">4 microservices sharing <strong>A = CPU Cores</strong>, <strong>B = RAM (GB)</strong>, <strong>C = GPUs</strong>.</p>
+          <div class="domain-meta">Available: (2, 4, 1) &bull; Total: (8, 12, 4) &bull; Expected: SAFE</div>
+        </div>
+        <button class="btn-primary" onclick="loadPreset('cloud')">Load Cloud Example</button>
+      </div>
+
+      <div class="domain-card">
+        <div>
+          <h3>&#127974; Bank Loan Reserve (3&times;2)</h3>
+          <p style="font-size:13.5px;color:#475569;">3 corporate borrowers sharing <strong>A = Cash ($M)</strong> and <strong>B = Credit Lines</strong>.</p>
+          <div class="domain-meta">Available: (3, 2) &bull; Total: (10, 8) &bull; Expected: SAFE</div>
+        </div>
+        <button class="btn-primary" onclick="loadPreset('bank')">Load Banking Example</button>
+      </div>
+
+      <div class="domain-card" style="border-color:#fca5a5;">
+        <div>
+          <h3>&#128721; Deadlock Risk / Unsafe (3&times;2)</h3>
+          <p style="font-size:13.5px;color:#475569;">A system where <strong>no process</strong> can finish with the remaining free resources — shows an <strong>UNSAFE</strong> state immediately.</p>
+          <div class="domain-meta">Available: (1, 0) &bull; Total: (6, 4) &bull; Expected: UNSAFE</div>
+        </div>
+        <button class="btn-err" onclick="loadPreset('unsafe')">Load Unsafe Example</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Matrix Modal -->
+  <div id="setupModal" class="backdrop" onclick="if(event.target===this) closeSetup()">
+    <div class="modal">
+      <div class="card-hdr">
+        <h2>Custom Matrix Input</h2>
+        <button class="btn-soft btn-sm" onclick="closeSetup()">Close</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px;">
+        <div class="field"><label>Processes (1-10)</label><input id="inN" type="number" min="1" max="10" value="5" /></div>
+        <div class="field"><label>Resources (1-6)</label><input id="inM" type="number" min="1" max="6" value="3" /></div>
+        <button class="btn-soft btn-sm" onclick="buildSetupGrid()">Build Grid</button>
+      </div>
+      <div id="setupGrid" class="table-wrap"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button class="btn-soft" onclick="closeSetup()">Cancel</button>
+        <button class="btn-primary" onclick="applySetup()">Apply &amp; Check Safety</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+    let scenarioName = 'Classic Textbook Example (5 Processes × 3 Resources)';
+    let state = null;
+    let traceIdx = -1;
+    let timer = null;
+    let reqCount = 0;
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function leq(a, b) {
+      return a.every((v, i) => v <= b[i]);
+    }
+
+    function showTab(name, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    /* ---- Standalone Banker's Algorithm Engine (No Server Required) ---- */
+    function recomputeDerived(s) {
+      s.need = [];
+      s.total = new Array(s.m).fill(0);
+      for (let i = 0; i < s.n; i++) {
+        const row = [];
+        for (let j = 0; j < s.m; j++) {
+          row.push(s.max[i][j] - s.allocation[i][j]);
+          s.total[j] += s.allocation[i][j];
+        }
+        s.need.push(row);
+      }
+      for (let j = 0; j < s.m; j++) s.total[j] += s.available[j];
+    }
+
+    function runSafety(s) {
+      const work = [...s.available];
+      const finish = [...s.finished];
+      const active = finish.filter(f => !f).length;
+      const safeSeq = [];
+      const trace = [];
+      let count = 0;
+      let pass = 0;
+
+      while (count < active) {
+        let found = false;
+        pass++;
+        for (let i = 0; i < s.n; i++) {
+          if (finish[i]) continue;
+          const ok = s.need[i].every((v, j) => v <= work[j]);
+          const wb = [...work];
+          if (ok) {
+            for (let j = 0; j < s.m; j++) work[j] += s.allocation[i][j];
+            finish[i] = true;
+            safeSeq.push(i);
+            count++;
+            found = true;
+          }
+          trace.push({ pid: i, pass, passed: ok, need: [...s.need[i]], workBefore: wb, workAfter: [...work] });
+        }
+        if (!found) return { safe: false, safeSeq, trace };
+      }
+      return { safe: true, safeSeq, trace };
+    }
+
+    function refreshSafety(s) {
+      const res = runSafety(s);
+      s.safe = res.safe;
+      s.safeSeq = res.safeSeq;
+      s.trace = res.trace;
+    }
+
+    function addLog(s, outcome, message) {
+      s.logs.unshift({ outcome, message });
+      if (s.logs.length > 30) s.logs.pop();
+    }
+
+    function makeDefaultState() {
+      const s = {
+        n: 5,
+        m: 3,
+        allocation: [[0,1,0],[2,0,0],[3,0,2],[2,1,1],[0,0,2]],
+        max:        [[7,5,3],[3,2,2],[9,0,2],[2,2,2],[4,3,3]],
+        need: [],
+        available:  [3,3,2],
+        total:      [],
+        finished:   [false,false,false,false,false],
+        safe: true, safeSeq: [], trace: [],
+        logs: [],
+        outcome: 'SAFE',
+        message: 'Loaded classic 5x3 example. Available = (3, 3, 2). System is SAFE.'
+      };
+      recomputeDerived(s);
+      refreshSafety(s);
+      addLog(s, 'SAFE', s.message);
+      return s;
+    }
+
+    function load() {
+      LETTERS = ['A', 'B', 'C'];
+      scenarioName = 'Classic Textbook Example (5 Processes × 3 Resources)';
+      state = makeDefaultState();
+      render();
+    }
+
+    function apiPost(url, reqMeta = null) {
+      const prev = state ? JSON.parse(JSON.stringify(state)) : null;
+      stopAnim();
+      traceIdx = -1;
+
+      const parsed = new URL(url, 'http://localhost');
+      const path = parsed.pathname;
+      const qp = parsed.searchParams;
+
+      if (path === '/api/reset') {
+        LETTERS = ['A', 'B', 'C'];
+        scenarioName = 'Classic Textbook Example (5 Processes × 3 Resources)';
+        reqCount = 0;
+        document.getElementById('checklist').style.display = 'none';
+        state = makeDefaultState();
+        state.message = 'Reset to classic 5-process, 3-resource example.';
+      } else if (path === '/api/request') {
+        const pid = parseInt(qp.get('pid'), 10);
+        const vec = (qp.get('r') || '').split(',').map(v => parseInt(v, 10));
+        if (isNaN(pid) || pid < 0 || pid >= state.n || state.finished[pid]) {
+          state.outcome = 'ERROR';
+          state.message = `Invalid or already finished process P${pid}.`;
+        } else if (vec.some(v => isNaN(v) || v < 0)) {
+          state.outcome = 'ERROR';
+          state.message = 'Request values must be non-negative.';
+        } else if (vec.every(v => v === 0)) {
+          state.outcome = 'ERROR';
+          state.message = 'Request cannot be all zeros.';
+        } else if (vec.some((v, j) => v > state.need[pid][j])) {
+          state.outcome = 'ERROR';
+          state.message = `ERROR: P${pid} requested (${vec.join(', ')}) > Need (${state.need[pid].join(', ')}) (exceeds Max claim).`;
+        } else if (vec.some((v, j) => v > state.available[j])) {
+          state.outcome = 'WAIT';
+          state.message = `WAIT: P${pid} requested (${vec.join(', ')}) > Available (${state.available.join(', ')}). Process must wait.`;
+        } else {
+          // Tentatively allocate
+          for (let j = 0; j < state.m; j++) {
+            state.available[j] -= vec[j];
+            state.allocation[pid][j] += vec[j];
+            state.need[pid][j] -= vec[j];
+          }
+          const check = runSafety(state);
+          if (check.safe) {
+            state.safe = true;
+            state.safeSeq = check.safeSeq;
+            state.trace = check.trace;
+            state.outcome = 'GRANTED';
+            state.message = `GRANTED: P${pid} got (${vec.join(', ')}). System stays SAFE. Available = (${state.available.join(', ')}).`;
+          } else {
+            // Rollback
+            for (let j = 0; j < state.m; j++) {
+              state.available[j] += vec[j];
+              state.allocation[pid][j] -= vec[j];
+              state.need[pid][j] += vec[j];
+            }
+            refreshSafety(state);
+            state.outcome = 'UNSAFE';
+            state.message = `UNSAFE (ROLLED BACK): Granting (${vec.join(', ')}) to P${pid} causes deadlock risk. Request denied.`;
+          }
+        }
+        addLog(state, state.outcome, state.message);
+      } else if (path === '/api/finish') {
+        const pid = parseInt(qp.get('pid'), 10);
+        if (!isNaN(pid) && pid >= 0 && pid < state.n && !state.finished[pid]) {
+          const rel = [...state.allocation[pid]];
+          for (let j = 0; j < state.m; j++) {
+            state.available[j] += state.allocation[pid][j];
+            state.allocation[pid][j] = 0;
+            state.need[pid][j] = 0;
+          }
+          state.finished[pid] = true;
+          refreshSafety(state);
+          state.outcome = 'SAFE';
+          state.message = `FINISHED: P${pid} released (${rel.join(', ')}) back to Available.`;
+          addLog(state, 'SAFE', state.message);
+        }
+      } else if (path === '/api/setup') {
+        const nn = parseInt(qp.get('n'), 10);
+        const mm = parseInt(qp.get('m'), 10);
+        const fa = (qp.get('alloc') || '').split(',').map(v => parseInt(v, 10) || 0);
+        const fm = (qp.get('max') || '').split(',').map(v => parseInt(v, 10) || 0);
+        const av = (qp.get('avail') || '').split(',').map(v => parseInt(v, 10) || 0);
+        if (nn < 1 || nn > 10 || mm < 1 || mm > 6) {
+          state.outcome = 'ERROR';
+          state.message = 'Processes must be 1-10 and Resources must be 1-6.';
+          addLog(state, 'ERROR', state.message);
+        } else {
+          let bad = av.some(v => v < 0);
+          for (let i = 0; i < nn * mm; i++) {
+            if (fa[i] < 0 || fm[i] < fa[i]) bad = true;
+          }
+          if (bad) {
+            state.outcome = 'ERROR';
+            state.message = 'Each Max value must be >= Allocation and all values must be non-negative.';
+            addLog(state, 'ERROR', state.message);
+          } else {
+            const allocation = [], max = [];
+            for (let i = 0; i < nn; i++) {
+              allocation.push(fa.slice(i * mm, (i + 1) * mm));
+              max.push(fm.slice(i * mm, (i + 1) * mm));
+            }
+            state = {
+              n: nn, m: mm, allocation, max, need: [],
+              available: av.slice(0, mm), total: [],
+              finished: new Array(nn).fill(false),
+              safe: true, safeSeq: [], trace: [], logs: []
+            };
+            recomputeDerived(state);
+            refreshSafety(state);
+            state.outcome = state.safe ? 'SAFE' : 'UNSAFE';
+            state.message = state.safe
+              ? `Custom ${nn}x${mm} matrix loaded. System is in a SAFE state.`
+              : `Custom ${nn}x${mm} matrix loaded. System is in an UNSAFE state!`;
+            addLog(state, state.outcome, state.message);
+          }
+        }
+      }
+
+      render();
+      if (reqMeta && prev) renderChecklist(prev, state, reqMeta);
+    }
+
+    function renderChecklist(prev, next, { pid, vec }) {
+      reqCount++;
+      const need = prev.need[pid] || [];
+      const avail = prev.available || [];
+      const needOk = leq(vec, need);
+      const availOk = needOk && leq(vec, avail);
+      const safeOk = next.outcome === 'GRANTED';
+      const el = document.getElementById('checklist');
+      el.style.display = 'flex';
+      el.innerHTML = `
+        <div style="font-size:12px;font-weight:800;color:var(--muted);">Try #${reqCount}: P${pid} requests (${vec.join(', ')})</div>
+        <div class="chk-row ${needOk ? 'ok' : 'fail'}">
+          <strong><span>1. Request &le; Need</span><span>${needOk ? 'PASS' : 'FAIL'}</span></strong>
+          (${vec.join(',')}) ${needOk ? '&le;' : '&gt;'} (${need.join(',')}) ${needOk ? '— within Max claim.' : '— exceeds Max claim!'}
+        </div>
+        <div class="chk-row ${!needOk ? '' : (availOk ? 'ok' : 'wait')}">
+          <strong><span>2. Request &le; Available</span><span>${!needOk ? 'SKIP' : (availOk ? 'PASS' : 'WAIT')}</span></strong>
+          ${!needOk ? 'Stopped at Step 1.' : `(${vec.join(',')}) ${availOk ? '&le;' : '&gt;'} (${avail.join(',')}) ${availOk ? '— enough free to test.' : '— must wait for free units.'}`}
+        </div>
+        <div class="chk-row ${(!needOk || !availOk) ? '' : (safeOk ? 'ok' : 'fail')}">
+          <strong><span>3. Safety Check</span><span>${(!needOk || !availOk) ? 'SKIP' : (safeOk ? 'SAFE' : 'UNSAFE')}</span></strong>
+          ${(!needOk || !availOk) ? 'Not tested yet.' : (safeOk ? `Safe order: &lt; ${next.safeSeq.map(p => 'P' + p).join(' &rarr; ')} &gt; — GRANTED!` : 'No safe order — rolled back!')}
+        </div>`;
+    }
+
+    function sendReq(pid, vec) {
+      apiPost(`/api/request?pid=${pid}&r=${vec.join(',')}`, { pid, vec });
+    }
+
+    function finishProc(pid) {
+      apiPost(`/api/finish?pid=${pid}`);
+    }
+
+    function submitRequest() {
+      const pid = +document.getElementById('reqPid').value;
+      const vec = [];
+      for (let j = 0; j < state.m; j++) vec.push(+document.getElementById('rv' + j).value || 0);
+      sendReq(pid, vec);
+    }
+
+    async function loadPreset(kind) {
+      let url = '';
+      if (kind === 'classic') {
+        LETTERS = ['A', 'B', 'C'];
+        scenarioName = 'Classic Textbook Example (5 × 3)';
+        url = '/api/reset';
+      } else if (kind === 'cloud') {
+        LETTERS = ['CPU', 'RAM', 'GPU'];
+        scenarioName = 'Cloud Server Cluster (4 Services × 3 Resources)';
+        url = '/api/setup?n=4&m=3&alloc=2,3,1,1,2,1,2,1,0,1,2,1&max=4,5,2,3,4,2,4,3,1,3,4,2&avail=2,4,1';
+      } else if (kind === 'bank') {
+        LETTERS = ['Cash', 'Credit'];
+        scenarioName = 'Bank Loan Reserve (3 Borrowers × 2 Resources)';
+        url = '/api/setup?n=3&m=2&alloc=3,2,2,2,2,2&max=7,5,5,4,6,5&avail=3,2';
+      } else if (kind === 'unsafe') {
+        LETTERS = ['A', 'B'];
+        scenarioName = 'Unsafe / Deadlock Risk Demo (3 × 2)';
+        url = '/api/setup?n=3&m=2&alloc=2,1,2,2,1,1&max=5,3,4,4,4,3&avail=1,0';
+      }
+      document.getElementById('checklist').style.display = 'none';
+      reqCount = 0;
+      await apiPost(url);
+      showTab('viz', document.querySelector('.tab-btn'));
+    }
+
+    function updateHint() {
+      if (!state) return;
+      const pid = +document.getElementById('reqPid').value;
+      const hint = document.getElementById('reqHint');
+      if (isNaN(pid) || !state.need[pid] || state.finished[pid]) {
+        hint.textContent = 'All processes finished.';
+        return;
+      }
+      hint.textContent = `P${pid} Need: (${state.need[pid].join(', ')})  |  Available: (${state.available.join(', ')})`;
+    }
+
+    function render() {
+      if (!state) return;
+      const { n, m } = state;
+      document.getElementById('scenarioTitle').textContent = scenarioName;
+
+      const pill = document.getElementById('statusPill');
+      pill.textContent = state.safe ? 'SAFE STATE' : 'UNSAFE STATE';
+      pill.className = 'pill' + (state.safe ? '' : ' unsafe');
+
+      const banner = document.getElementById('banner');
+      banner.className = 'banner ' + (state.outcome || (state.safe ? 'SAFE' : 'UNSAFE'));
+      document.getElementById('bannerMsg').textContent =
+        state.message || (state.safe ? 'System is in a SAFE state.' : 'System is in an UNSAFE state!');
+      document.getElementById('bannerSub').textContent = `Available: (${state.available.join(', ')})`;
+
+      document.getElementById('resStrip').innerHTML = state.available.map((av, j) => `
+        <div class="res-chip c${j}">
+          <span>${LETTERS[j] || 'R' + j}: ${av} free</span>
+          <small>/ ${state.total[j]} total</small>
+        </div>
+      `).join('');
+
+      const step = (traceIdx >= 0 && traceIdx < state.trace.length) ? state.trace[traceIdx] : null;
+      const hdrCols = (cls) => LETTERS.slice(0, m).map((l, j) => `<th class="${j === 0 ? cls : ''}">${l || 'R' + j}</th>`).join('');
+      let thead = `
+        <thead>
+          <tr>
+            <th rowspan="2" style="text-align:left;">Process</th>
+            <th colspan="${m}" class="sep">Allocation<small>Currently Holds</small></th>
+            <th colspan="${m}" class="sep">Max<small>Most Needed</small></th>
+            <th colspan="${m}" class="sep">Need<small>Still Needed</small></th>
+            <th rowspan="2" class="sep">Action</th>
+          </tr>
+          <tr>${hdrCols('sep')}${hdrCols('sep')}${hdrCols('sep')}</tr>
+        </thead>`;
+
+      let tbody = '<tbody>';
+      for (let i = 0; i < n; i++) {
+        let cls = state.finished[i] ? 'finished' : '';
+        if (step && step.pid === i) cls = step.passed ? 'trace-pass' : 'trace-skip';
+        tbody += `<tr class="${cls}">
+          <td style="text-align:left;font-weight:800;">P${i}</td>
+          ${state.allocation[i].map((v, j) => `<td class="${j === 0 ? 'sep' : ''}">${v}</td>`).join('')}
+          ${state.max[i].map((v, j) => `<td class="${j === 0 ? 'sep' : ''}">${v}</td>`).join('')}
+          ${state.need[i].map((v, j) => `<td class="${j === 0 ? 'sep' : ''}"><strong>${v}</strong></td>`).join('')}
+          <td class="sep">${state.finished[i]
+            ? '<span style="color:var(--ok);font-weight:800;font-family:system-ui;">Done</span>'
+            : `<button class="btn-soft btn-sm" onclick="finishProc(${i})">Finish</button>`}</td>
+        </tr>`;
+      }
+      tbody += '</tbody>';
+      document.getElementById('matrixTable').innerHTML = thead + tbody;
+
+      const sb = document.getElementById('seqBar');
+      const activeCount = state.finished.filter(f => !f).length;
+      if (state.safe && state.safeSeq.length > 0) {
+        sb.className = 'seq-bar';
+        sb.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <strong style="color:#166534;margin-right:4px;">Safe Sequence:</strong>
+            ${state.safeSeq.map((p, idx) =>
+              `<span class="seq-chip ${step && step.pid === p && step.passed ? 'active' : ''}">P${p}</span>` +
+              (idx < state.safeSeq.length - 1 ? '<span style="color:#15803d;font-weight:900;">&rarr;</span>' : '')
+            ).join('')}
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="animBtn" class="btn-primary btn-sm" onclick="toggleAnim()">&#9654; Animate</button>
+            <button class="btn-soft btn-sm" onclick="stepAnim()">Step &rarr;</button>
+          </div>`;
+      } else if (activeCount === 0) {
+        sb.className = 'seq-bar';
+        sb.innerHTML = `<strong style="color:#166534;">All processes have finished!</strong>`;
+      } else {
+        sb.className = 'seq-bar unsafe';
+        sb.innerHTML = `<strong style="color:#991b1b;">No safe sequence exists (UNSAFE)!</strong>
+          <button id="animBtn" class="btn-soft btn-sm" onclick="toggleAnim()">&#9654; Animate</button>`;
+      }
+
+      const tb = document.getElementById('traceBox');
+      if (step) {
+        tb.style.display = 'block';
+        tb.innerHTML = `<strong>Step ${traceIdx + 1}/${state.trace.length} (Pass ${step.pass}):</strong> ` +
+          `Checking <strong>P${step.pid}</strong> &mdash; Need <code>(${step.need.join(', ')})</code> &le; Work <code>(${step.workBefore.join(', ')})</code>? ` +
+          (step.passed
+            ? `<strong style="color:var(--ok);">YES!</strong> P${step.pid} finishes and releases its Allocation &rarr; New Work = <strong>(${step.workAfter.join(', ')})</strong>.`
+            : `<strong style="color:var(--warn);">NO.</strong> Not enough Work yet, so skip P${step.pid} for now.`);
+      } else {
+        tb.style.display = 'none';
+      }
+
+      const sel = document.getElementById('reqPid');
+      const prevPid = sel.value;
+      const activeIds = [];
+      for (let i = 0; i < n; i++) if (!state.finished[i]) activeIds.push(i);
+      sel.innerHTML = activeIds.map(i => `<option value="${i}">P${i}</option>`).join('');
+      if (activeIds.some(i => String(i) === prevPid)) sel.value = prevPid;
+
+      document.getElementById('reqInputs').innerHTML = LETTERS.slice(0, m).map((l, j) => {
+        const old = document.getElementById('rv' + j);
+        const val = old ? old.value : 0;
+        return `<div class="field"><label>${l || 'R' + j}</label><input id="rv${j}" type="number" min="0" value="${val}" /></div>`;
+      }).join('');
+      updateHint();
+
+      document.getElementById('presetWrap').style.display =
+        (n === 5 && m === 3 && scenarioName.startsWith('Classic')) ? 'block' : 'none';
+
+      document.getElementById('logList').innerHTML = state.logs.map(l => `
+        <div class="log-item"><span class="tag ${l.outcome}">${esc(l.outcome)}</span><span>${esc(l.message)}</span></div>
+      `).join('');
+    }
+
+    function stopAnim() {
+      if (timer) { clearInterval(timer); timer = null; }
+      const b = document.getElementById('animBtn');
+      if (b) b.innerHTML = '&#9654; Animate';
+    }
+
+    function toggleAnim() {
+      if (!state || !state.trace.length) return;
+      if (timer) return stopAnim();
+      traceIdx = 0;
+      const b = document.getElementById('animBtn');
+      if (b) b.textContent = 'Pause';
+      render();
+      timer = setInterval(() => {
+        if (traceIdx < state.trace.length - 1) { traceIdx++; render(); }
+        else stopAnim();
+      }, 1050);
+    }
+
+    function stepAnim() {
+      if (!state || !state.trace.length) return;
+      stopAnim();
+      traceIdx = (traceIdx < state.trace.length - 1) ? traceIdx + 1 : 0;
+      render();
+    }
+
+    function openSetup() {
+      document.getElementById('inN').value = state ? state.n : 5;
+      document.getElementById('inM').value = state ? state.m : 3;
+      buildSetupGrid(true);
+      document.getElementById('setupModal').classList.add('open');
+    }
+    function closeSetup() { document.getElementById('setupModal').classList.remove('open'); }
+
+    function buildSetupGrid(useCurrent = false) {
+      const n = Math.min(10, Math.max(1, +document.getElementById('inN').value || 5));
+      const m = Math.min(6, Math.max(1, +document.getElementById('inM').value || 3));
+      const cols = ['A', 'B', 'C', 'D', 'E', 'F'].slice(0, m);
+      let html = `<table><thead><tr><th>Process</th><th colspan="${m}" class="sep">Allocation</th><th colspan="${m}" class="sep">Max</th></tr>`;
+      html += `<tr><th></th>${cols.map((l, j) => `<th class="${j===0?'sep':''}">${l}</th>`).join('')}${cols.map((l, j) => `<th class="${j===0?'sep':''}">${l}</th>`).join('')}</tr></thead><tbody>`;
+      for (let i = 0; i < n; i++) {
+        html += `<tr><td><strong>P${i}</strong></td>`;
+        for (let j = 0; j < m; j++) {
+          const val = (useCurrent && state && state.allocation[i] && state.allocation[i][j] !== undefined) ? state.allocation[i][j] : 0;
+          html += `<td class="${j===0?'sep':''}"><input id="sa_${i}_${j}" type="number" min="0" value="${val}" /></td>`;
+        }
+        for (let j = 0; j < m; j++) {
+          const val = (useCurrent && state && state.max[i] && state.max[i][j] !== undefined) ? state.max[i][j] : 0;
+          html += `<td class="${j===0?'sep':''}"><input id="sm_${i}_${j}" type="number" min="0" value="${val}" /></td>`;
+        }
+        html += `</tr>`;
+      }
+      html += `</tbody></table><div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;"><strong>Available:</strong>`;
+      for (let j = 0; j < m; j++) {
+        const val = (useCurrent && state && state.available[j] !== undefined) ? state.available[j] : 0;
+        html += `<label style="font-size:12px;font-weight:700;">${cols[j]} <input id="sav_${j}" type="number" min="0" value="${val}" /></label>`;
+      }
+      html += `</div>`;
+      document.getElementById('setupGrid').innerHTML = html;
+    }
+
+    function applySetup() {
+      const n = Math.min(10, Math.max(1, +document.getElementById('inN').value || 5));
+      const m = Math.min(6, Math.max(1, +document.getElementById('inM').value || 3));
+      const alloc = [], max = [], avail = [];
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < m; j++) {
+          alloc.push(+document.getElementById(`sa_${i}_${j}`).value || 0);
+          max.push(+document.getElementById(`sm_${i}_${j}`).value || 0);
+        }
+      }
+      for (let j = 0; j < m; j++) avail.push(+document.getElementById(`sav_${j}`).value || 0);
+      LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'].slice(0, m);
+      scenarioName = `Custom Matrix (${n} Processes × ${m} Resources)`;
+      closeSetup();
+      apiPost(`/api/setup?n=${n}&m=${m}&alloc=${alloc.join(',')}&max=${max.join(',')}&avail=${avail.join(',')}`);
+    }
+
+    load();
+  </script>
+</body>
+</html>

@@ -1,3 +1,11 @@
-hospital_banker
+bankers_server
 *.out
 .vscode/
+
+# Report files & documents
+report/
+PROJECT_REPORT.md
+*.docx
+*.odt
+*.pdf
+.~lock.*#
